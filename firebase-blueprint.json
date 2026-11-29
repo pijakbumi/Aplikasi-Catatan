@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile and workspace preferences isolated per Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "theme": { "type": "string", "enum": ["light", "dark"], "maxLength": 16 },
+        "defaultEditorMode": { "type": "string", "enum": ["richtext", "markdown", "preview"], "maxLength": 16 },
+        "autosaveDelayMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "theme", "defaultEditorMode", "autosaveDelayMs", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Knowledge note storing canonical Tiptap JSON AST, Markdown mirror, and organizational metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "content": { "type": "object" },
+        "markdownContent": { "type": "string", "maxLength": 200000 },
+        "plainText": { "type": "string", "maxLength": 200000 },
+        "contentFormat": { "type": "string", "enum": ["tiptap-json", "markdown"], "maxLength": 32 },
+        "notebookId": { "type": "string", "maxLength": 128 },
+        "folderId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "tagIds": { "type": "array", "maxLength": 20 },
+        "isPinned": { "type": "boolean" },
+        "isFavorite": { "type": "boolean" },
+        "isArchived": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "isDailyNote": { "type": "boolean" },
+        "dailyDateKey": { "type": "string", "maxLength": 32 },
+        "revision": { "type": "number" },
+        "wordCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "content",
+        "markdownContent",
+        "plainText",
+        "contentFormat",
+        "notebookId",
+        "folderId",
+        "projectId",
+        "tagIds",
+        "isPinned",
+        "isFavorite",
+        "isArchived",
+        "isDeleted",
+        "isDailyNote",
+        "dailyDateKey",
+        "revision",
+        "wordCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "Top-level collection of notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "color": { "type": "string", "maxLength": 32 },
+        "icon": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "description", "color", "icon", "createdAt", "updatedAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Optional hierarchical grouping within a notebook.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "parentFolderId": { "type": "string", "maxLength": 128 },
+        "notebookId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "parentFolderId", "notebookId", "createdAt", "updatedAt"]
+    },
+    "Tag": {
+      "title": "Tag",
+      "description": "Cross-notebook categorization label.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "color": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "color", "createdAt"]
+    },
+    "NoteLink": {
+      "title": "NoteLink",
+      "description": "Directed knowledge graph edge linking sourceNoteId to targetNoteId by permanent ID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceNoteId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetNoteId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "sourceNoteId", "targetNoteId", "createdAt"]
+    },
+    "Attachment": {
+      "title": "Attachment",
+      "description": "Digital Library attachment metadata pointing to Cloud Storage binary object.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "size": { "type": "number" },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "downloadUrl": { "type": "string", "maxLength": 2048 },
+        "textPreview": { "type": "string", "maxLength": 50000 },
+        "linkedNoteIds": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "fileName",
+        "displayName",
+        "mimeType",
+        "size",
+        "storagePath",
+        "downloadUrl",
+        "textPreview",
+        "linkedNoteIds",
+        "createdAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Personal productivity task linked to notes and projects.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"], "maxLength": 32 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"], "maxLength": 32 },
+        "dueDateMs": { "type": "number" },
+        "linkedNoteId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "checklist": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "dueDateMs",
+        "linkedNoteId",
+        "projectId",
+        "checklist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Simple personal project grouping notes and tasks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["active", "completed", "archived"], "maxLength": 32 },
+        "color": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "description", "status", "color", "createdAt", "updatedAt"]
+    },
+    "Template": {
+      "title": "Template",
+      "description": "Reusable note template for fast note creation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 64 },
+        "markdownBody": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "defaultTagIds": { "type": "array", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "category",
+        "markdownBody",
+        "defaultTagIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Time-based reminder linked to a note or task.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "remindAtMs": { "type": "number" },
+        "linkedNoteId": { "type": "string", "maxLength": 128 },
+        "linkedTaskId": { "type": "string", "maxLength": 128 },
+        "isCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "remindAtMs",
+        "linkedNoteId",
+        "linkedTaskId",
+        "isCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores isolated user profile and workspace preferences."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "User notes subcollection isolated by uid."
+    },
+    "/users/{uid}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/Notebook" },
+      "description": "User notebooks subcollection isolated by uid."
+    },
+    "/users/{uid}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "User folders subcollection isolated by uid."
+    },
+    "/users/{uid}/tags/{tagId}": {
+      "schema": { "$ref": "#/entities/Tag" },
+      "description": "User tags subcollection isolated by uid."
+    },
+    "/users/{uid}/noteLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/NoteLink" },
+      "description": "User directed note links subcollection isolated by uid."
+    },
+    "/users/{uid}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/Attachment" },
+      "description": "User digital library attachment metadata subcollection isolated by uid."
+    },
+    "/users/{uid}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "User personal productivity tasks subcollection isolated by uid."
+    },
+    "/users/{uid}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User personal projects subcollection isolated by uid."
+    },
+    "/users/{uid}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/Template" },
+      "description": "User note templates subcollection isolated by uid."
+    },
+    "/users/{uid}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User reminders subcollection isolated by uid."
+    }
+  }
+}

@@ -1,0 +1,551 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalId(id) {
+      return id is string && id.size() <= 128 && (id.size() == 0 || id.matches('^[a-zA-Z0-9_\\-]+$'));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'theme', 'defaultEditorMode', 'autosaveDelayMs', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'theme', 'defaultEditorMode', 'autosaveDelayMs', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == uid &&
+      data.uid == request.auth.uid &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+      data.theme is string && data.theme.size() <= 16 && (data.theme == 'light' || data.theme == 'dark') &&
+      data.defaultEditorMode is string && data.defaultEditorMode.size() <= 16 &&
+        (data.defaultEditorMode == 'richtext' || data.defaultEditorMode == 'markdown' || data.defaultEditorMode == 'preview') &&
+      data.autosaveDelayMs is number && data.autosaveDelayMs >= 300 && data.autosaveDelayMs <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, uid, noteId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'title', 'content', 'markdownContent', 'plainText', 'contentFormat',
+        'notebookId', 'folderId', 'projectId', 'tagIds', 'isPinned', 'isFavorite', 'isArchived',
+        'isDeleted', 'isDailyNote', 'dailyDateKey', 'revision', 'wordCount', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'title', 'content', 'markdownContent', 'plainText', 'contentFormat',
+        'notebookId', 'folderId', 'projectId', 'tagIds', 'isPinned', 'isFavorite', 'isArchived',
+        'isDeleted', 'isDailyNote', 'dailyDateKey', 'revision', 'wordCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == noteId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+      data.content is map &&
+      data.markdownContent is string && data.markdownContent.size() <= 200000 &&
+      data.plainText is string && data.plainText.size() <= 200000 &&
+      data.contentFormat is string && data.contentFormat.size() <= 32 &&
+        (data.contentFormat == 'tiptap-json' || data.contentFormat == 'markdown') &&
+      isOptionalId(data.notebookId) &&
+      isOptionalId(data.folderId) &&
+      isOptionalId(data.projectId) &&
+      data.tagIds is list && data.tagIds.size() <= 20 &&
+        (data.tagIds.size() == 0 || (data.tagIds[0] is string && data.tagIds[0].size() <= 128)) &&
+      data.isPinned is bool &&
+      data.isFavorite is bool &&
+      data.isArchived is bool &&
+      data.isDeleted is bool &&
+      data.isDailyNote is bool &&
+      data.dailyDateKey is string && data.dailyDateKey.size() <= 32 &&
+      data.revision is number && data.revision >= 1 &&
+      data.wordCount is number && data.wordCount >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNotebook(data, uid, notebookId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'description', 'color', 'icon', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'description', 'color', 'icon', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == notebookId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.description is string && data.description.size() <= 500 &&
+      data.color is string && data.color.size() <= 32 &&
+      data.icon is string && data.icon.size() <= 64 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFolder(data, uid, folderId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'parentFolderId', 'notebookId', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'parentFolderId', 'notebookId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == folderId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      isOptionalId(data.parentFolderId) &&
+      isOptionalId(data.notebookId) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTag(data, uid, tagId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'color', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'color', 'createdAt'
+      ]) &&
+      data.id == tagId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.color is string && data.color.size() <= 32 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidNoteLink(data, uid, linkId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'sourceNoteId', 'targetNoteId', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'sourceNoteId', 'targetNoteId', 'createdAt'
+      ]) &&
+      data.id == linkId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidId(data.sourceNoteId) &&
+      isValidId(data.targetNoteId) &&
+      data.sourceNoteId != data.targetNoteId &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAttachment(data, uid, attachmentId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'fileName', 'displayName', 'mimeType', 'size',
+        'storagePath', 'downloadUrl', 'textPreview', 'linkedNoteIds', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'fileName', 'displayName', 'mimeType', 'size',
+        'storagePath', 'downloadUrl', 'textPreview', 'linkedNoteIds', 'createdAt'
+      ]) &&
+      data.id == attachmentId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 255 &&
+      data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 128 &&
+      data.mimeType != 'application/x-msdownload' &&
+      data.mimeType != 'application/x-executable' &&
+      data.mimeType != 'application/x-sh' &&
+      data.size is number && data.size > 0 && data.size <= 26214400 &&
+      data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 512 &&
+      data.downloadUrl is string && data.downloadUrl.size() <= 2048 &&
+      data.textPreview is string && data.textPreview.size() <= 50000 &&
+      data.linkedNoteIds is list && data.linkedNoteIds.size() <= 50 &&
+        (data.linkedNoteIds.size() == 0 || (data.linkedNoteIds[0] is string && data.linkedNoteIds[0].size() <= 128)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTask(data, uid, taskId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'title', 'description', 'status', 'priority',
+        'dueDateMs', 'linkedNoteId', 'projectId', 'checklist', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'title', 'description', 'status', 'priority',
+        'dueDateMs', 'linkedNoteId', 'projectId', 'checklist', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == taskId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+      data.description is string && data.description.size() <= 2000 &&
+      data.status is string && data.status.size() <= 32 &&
+        (data.status == 'todo' || data.status == 'in_progress' || data.status == 'done') &&
+      data.priority is string && data.priority.size() <= 32 &&
+        (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high') &&
+      data.dueDateMs is number && data.dueDateMs >= 0 &&
+      isOptionalId(data.linkedNoteId) &&
+      isOptionalId(data.projectId) &&
+      data.checklist is list && data.checklist.size() <= 50 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, uid, projectId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'description', 'status', 'color', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'description', 'status', 'color', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == projectId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+      data.description is string && data.description.size() <= 1000 &&
+      data.status is string && data.status.size() <= 32 &&
+        (data.status == 'active' || data.status == 'completed' || data.status == 'archived') &&
+      data.color is string && data.color.size() <= 32 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTemplate(data, uid, templateId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'description', 'category', 'markdownBody', 'defaultTagIds', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'description', 'category', 'markdownBody', 'defaultTagIds', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == templateId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+      data.description is string && data.description.size() <= 500 &&
+      data.category is string && data.category.size() <= 64 &&
+      data.markdownBody is string && data.markdownBody.size() >= 1 && data.markdownBody.size() <= 100000 &&
+      data.defaultTagIds is list && data.defaultTagIds.size() <= 20 &&
+        (data.defaultTagIds.size() == 0 || (data.defaultTagIds[0] is string && data.defaultTagIds[0].size() <= 128)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data, uid, reminderId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'title', 'remindAtMs', 'linkedNoteId', 'linkedTaskId', 'isCompleted', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'title', 'remindAtMs', 'linkedNoteId', 'linkedTaskId', 'isCompleted', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == reminderId &&
+      isValidId(data.id) &&
+      data.ownerId == uid &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+      data.remindAtMs is number && data.remindAtMs >= 0 &&
+      isOptionalId(data.linkedNoteId) &&
+      isOptionalId(data.linkedTaskId) &&
+      data.isCompleted is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks (Isolated by /users/{uid})
+    match /users/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if isOwner(uid) && existing().uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid) &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(uid) &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'theme', 'defaultEditorMode', 'autosaveDelayMs', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(uid) && isValidId(uid);
+
+      match /notes/{noteId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(noteId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), uid, noteId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), uid, noteId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'markdownContent', 'plainText', 'contentFormat',
+            'notebookId', 'folderId', 'projectId', 'tagIds', 'isPinned', 'isFavorite',
+            'isArchived', 'isDeleted', 'isDailyNote', 'dailyDateKey', 'revision', 'wordCount', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(noteId) && parentUserExists(uid);
+      }
+
+      match /notebooks/{notebookId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(notebookId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(notebookId) &&
+          isValidNotebook(incoming(), uid, notebookId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(notebookId) &&
+          isValidNotebook(incoming(), uid, notebookId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'color', 'icon', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(notebookId) && parentUserExists(uid);
+      }
+
+      match /folders/{folderId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(folderId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(folderId) &&
+          isValidFolder(incoming(), uid, folderId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(folderId) &&
+          isValidFolder(incoming(), uid, folderId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'parentFolderId', 'notebookId', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(folderId) && parentUserExists(uid);
+      }
+
+      match /tags/{tagId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(tagId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(tagId) &&
+          isValidTag(incoming(), uid, tagId) &&
+          incoming().createdAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(tagId) &&
+          isValidTag(incoming(), uid, tagId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'color'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(tagId) && parentUserExists(uid);
+      }
+
+      match /noteLinks/{linkId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(linkId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(linkId) &&
+          isValidNoteLink(incoming(), uid, linkId) &&
+          incoming().createdAt == request.time &&
+          parentUserExists(uid);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(linkId) && parentUserExists(uid);
+      }
+
+      match /attachments/{attachmentId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(attachmentId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(attachmentId) &&
+          isValidAttachment(incoming(), uid, attachmentId) &&
+          incoming().createdAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(attachmentId) &&
+          isValidAttachment(incoming(), uid, attachmentId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().fileName == existing().fileName &&
+          incoming().mimeType == existing().mimeType &&
+          incoming().size == existing().size &&
+          incoming().storagePath == existing().storagePath &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'downloadUrl', 'textPreview', 'linkedNoteIds'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(attachmentId) && parentUserExists(uid);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(taskId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), uid, taskId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), uid, taskId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'status', 'priority', 'dueDateMs', 'linkedNoteId', 'projectId', 'checklist', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(taskId) && parentUserExists(uid);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(projectId) &&
+          isValidProject(incoming(), uid, projectId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(projectId) &&
+          isValidProject(incoming(), uid, projectId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'status', 'color', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(projectId) && parentUserExists(uid);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(templateId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(templateId) &&
+          isValidTemplate(incoming(), uid, templateId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(templateId) &&
+          isValidTemplate(incoming(), uid, templateId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'category', 'markdownBody', 'defaultTagIds', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(templateId) && parentUserExists(uid);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(reminderId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(reminderId) &&
+          isValidReminder(incoming(), uid, reminderId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(uid) &&
+          isValidId(reminderId) &&
+          isValidReminder(incoming(), uid, reminderId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'remindAtMs', 'linkedNoteId', 'linkedTaskId', 'isCompleted', 'updatedAt'
+          ]) &&
+          parentUserExists(uid);
+        allow delete: if isVerifiedOwner(uid) && isValidId(uid) && isValidId(reminderId) && parentUserExists(uid);
+      }
+    }
+  }
+}

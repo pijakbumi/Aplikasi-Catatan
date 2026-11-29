@@ -1,0 +1,6 @@
+{
+  "name": "SIMPUL — Personal Knowledge Workspace",
+  "description": "Ruang kerja pengetahuan pribadi berbasis cloud untuk menangkap, mengorganisasi, menghubungkan, dan menemukan kembali catatan, dokumen, dan gagasan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

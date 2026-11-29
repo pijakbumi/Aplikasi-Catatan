@@ -1,0 +1,232 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   SIMPUL — Modern Editorial Workspace Design System (16 Semantic Color Tokens)
+   Palette: Pine Green, Warm Ivory, Soft Stone, Brass Accent, Dark Forest
+   Typography: IBM Plex Sans (UI), Source Serif 4 (Reading/Prose), IBM Plex Mono (Code/Metrics)
+   ============================================================================ */
+
+:root {
+  /* 16 Semantic Color Tokens - Light Mode (Minimal Editorial Hairline) */
+  --color-primary: #1B4332;          /* Deep Pine - single primary CTA & active accent bar */
+  --color-on-primary: #FCFBF8;       /* Crisp warm white text/icon on primary */
+  --color-secondary: #EBF2EE;        /* Subtle Pine Tint - active sidebar state & quiet hover */
+  --color-on-secondary: #142018;     /* Dark Forest text on secondary surfaces */
+  --color-accent: #B07D3B;           /* Brass - curated editorial accent, pins, highlights, graph focus */
+  --color-on-accent: #FCFBF8;        /* Crisp ivory on brass accent */
+  --color-bg: #FCFBF8;               /* Flat Editorial Paper - dominant workspace & reading canvas */
+  --color-fg: #142018;               /* Dark Forest - primary body copy & headlines */
+  --color-surface: #F6F5F0;          /* Quiet Warm Alabaster - sidebar (~224px) & structural strips */
+  --color-surface-elevated: #FFFFFF; /* Clean outline button & modal surface */
+  --color-surface-fg: #16241B;       /* Text on elevated panels */
+  --color-muted: #EFECE6;            /* Subtle disabled / neutral container */
+  --color-muted-fg: #5C665E;         /* Quiet slate-forest captions, timestamps, metadata */
+  --color-border: #E6E4DD;           /* 1px Editorial Hairline boundary */
+  --color-destructive: #B9382C;      /* Editorial Crimson - delete & error alerts */
+  --color-on-destructive: #FCFBF8;   /* Text on destructive actions */
+  --color-ring: #1B4332;             /* High-contrast focus ring indicator */
+
+  /* Additional status tokens with explicit text/icon pairing */
+  --color-success: #1B6B43;
+  --color-warning: #A3631D;
+
+  /* Typography Families */
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+.dark {
+  /* 16 Semantic Color Tokens - Dark Mode (Deep Forest Slate & Hairline) */
+  --color-primary: #448B64;          /* Luminous Pine Sage for primary actions */
+  --color-on-primary: #0D1510;       /* Deep forest on primary */
+  --color-secondary: #1B2A21;        /* Subtle pine tint in dark mode */
+  --color-on-secondary: #E6E2D8;     /* Warm parchment text on secondary */
+  --color-accent: #D49B4E;           /* Warm Brass accent */
+  --color-on-accent: #101712;        /* Deep forest on accent */
+  --color-bg: #111714;               /* Flat Deep Forest Canvas */
+  --color-fg: #ECE8DF;               /* Warm Parchment Foreground */
+  --color-surface: #151D18;          /* Structural Sidebar & Inspector Surface */
+  --color-surface-elevated: #1A241E; /* Outline buttons & Elevated Modal Sheet */
+  --color-surface-fg: #ECE8DF;       /* Text on surfaces */
+  --color-muted: #202B24;            /* Muted container */
+  --color-muted-fg: #94A198;         /* Muted metadata & captions */
+  --color-border: #243129;           /* 1px Hairline border in dark mode */
+  --color-destructive: #E05A4E;      /* High-legibility crimson */
+  --color-on-destructive: #111714;   /* Dark text on crimson */
+  --color-ring: #5BA87D;             /* High-contrast keyboard focus ring */
+
+  --color-success: #48A874;
+  --color-warning: #E09F41;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Thin, subtle custom scrollbars (5px width, transparent when idle, subtle thumb on hover) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: rgba(92, 102, 94, 0.32) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(92, 102, 94, 0.32);
+}
+
+*:hover::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(92, 102, 94, 0.55);
+}
+
+/* Focus-visible accessibility compliance (WCAG 2.2 AA) */
+*:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom Editorial Prose Styling for Hybrid Editor */
+.simpul-prose {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--color-fg);
+  max-width: 68ch;
+}
+
+.simpul-prose h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.015em;
+}
+
+.simpul-prose h2 {
+  font-size: 1.5rem;
+  line-height: 1.28;
+  font-weight: 600;
+  margin-top: 1.35rem;
+  margin-bottom: 0.6rem;
+}
+
+.simpul-prose h3 {
+  font-size: 1.225rem;
+  line-height: 1.35;
+  font-weight: 600;
+  margin-top: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.simpul-prose p {
+  margin-bottom: 1rem;
+}
+
+.simpul-prose blockquote {
+  border-left: 2px solid var(--color-primary);
+  padding: 0.25rem 0 0.25rem 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: var(--color-surface-fg);
+}
+
+.simpul-prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background-color: transparent;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.75rem 0;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.simpul-prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background-color: var(--color-secondary);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.simpul-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.925rem;
+}
+
+.simpul-prose th,
+.simpul-prose td {
+  border: 1px solid var(--color-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.simpul-prose th {
+  background-color: var(--color-surface);
+  font-weight: 600;
+}
+
+.simpul-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 1.5rem 0;
+}
